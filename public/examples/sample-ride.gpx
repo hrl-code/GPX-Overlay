@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPX Overlay Studio" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Mountain Bike Trail Example</name>
+    <desc>Sample GPX file for testing the overlay generator</desc>
+    <time>2024-01-15T10:00:00Z</time>
+  </metadata>
+  <trk>
+    <name>Mountain Trail</name>
+    <trkseg>
+      <trkpt lat="40.7128" lon="-74.0060">
+        <ele>10</ele>
+        <time>2024-01-15T10:00:00Z</time>
+      </trkpt>
+      <trkpt lat="40.7130" lon="-74.0058">
+        <ele>12</ele>
+        <time>2024-01-15T10:00:05Z</time>
+      </trkpt>
+      <trkpt lat="40.7135" lon="-74.0055">
+        <ele>18</ele>
+        <time>2024-01-15T10:00:10Z</time>
+      </trkpt>
+      <trkpt lat="40.7140" lon="-74.0050">
+        <ele>25</ele>
+        <time>2024-01-15T10:00:15Z</time>
+      </trkpt>
+      <trkpt lat="40.7145" lon="-74.0045">
+        <ele>35</ele>
+        <time>2024-01-15T10:00:20Z</time>
+      </trkpt>
+      <trkpt lat="40.7150" lon="-74.0040">
+        <ele>48</ele>
+        <time>2024-01-15T10:00:25Z</time>
+      </trkpt>
+      <trkpt lat="40.7155" lon="-74.0035">
+        <ele>55</ele>
+        <time>2024-01-15T10:00:30Z</time>
+      </trkpt>
+      <trkpt lat="40.7160" lon="-74.0030">
+        <ele>62</ele>
+        <time>2024-01-15T10:00:35Z</time>
+      </trkpt>
+      <trkpt lat="40.7165" lon="-74.0025">
+        <ele>70</ele>
+        <time>2024-01-15T10:00:40Z</time>
+      </trkpt>
+      <trkpt lat="40.7170" lon="-74.0020">
+        <ele>75</ele>
+        <time>2024-01-15T10:00:45Z</time>
+      </trkpt>
+      <trkpt lat="40.7175" lon="-74.0015">
+        <ele>78</ele>
+        <time>2024-01-15T10:00:50Z</time>
+      </trkpt>
+      <trkpt lat="40.7180" lon="-74.0010">
+        <ele>80</ele>
+        <time>2024-01-15T10:00:55Z</time>
+      </trkpt>
+      <trkpt lat="40.7185" lon="-74.0005">
+        <ele>78</ele>
+        <time>2024-01-15T10:01:00Z</time>
+      </trkpt>
+      <trkpt lat="40.7190" lon="-74.0000">
+        <ele>72</ele>
+        <time>2024-01-15T10:01:05Z</time>
+      </trkpt>
+      <trkpt lat="40.7195" lon="-73.9995">
+        <ele>65</ele>
+        <time>2024-01-15T10:01:10Z</time>
+      </trkpt>
+      <trkpt lat="40.7200" lon="-73.9990">
+        <ele>55</ele>
+        <time>2024-01-15T10:01:15Z</time>
+      </trkpt>
+      <trkpt lat="40.7205" lon="-73.9985">
+        <ele>48</ele>
+        <time>2024-01-15T10:01:20Z</time>
+      </trkpt>
+      <trkpt lat="40.7210" lon="-73.9980">
+        <ele>40</ele>
+        <time>2024-01-15T10:01:25Z</time>
+      </trkpt>
+      <trkpt lat="40.7215" lon="-73.9975">
+        <ele>35</ele>
+        <time>2024-01-15T10:01:30Z</time>
+      </trkpt>
+      <trkpt lat="40.7220" lon="-73.9970">
+        <ele>30</ele>
+        <time>2024-01-15T10:01:35Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

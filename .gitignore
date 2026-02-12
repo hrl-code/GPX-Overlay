@@ -1,0 +1,26 @@
+node_modules/
+dist/
+build/
+*.log
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+desktop.ini
+
+# Electron
+out/
+release/
+
+# Environment
+.env
+.env.local
