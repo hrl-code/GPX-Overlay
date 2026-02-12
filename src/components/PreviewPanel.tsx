@@ -2,19 +2,25 @@ import React, { useRef, useEffect } from 'react';
 import { useAppStore } from '@/store/app-store';
 import { OverlayRenderer } from '@/lib/overlay-renderer';
 import { GPXParser } from '@/lib/gpx-parser';
+import { getCSSFilters, getCSSTransform } from '@/types/video-edits.types';
 
 const PreviewPanel: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<OverlayRenderer | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   
   const {
     gpxMetrics,
     videoFile,
+    audioFile,
     overlayStyle,
     currentTime,
-    timeOffset,
+    gpxOffset,
+    audioOffset,
+    videoEdits,
     setVideoDuration,
+    setAudioDuration,
   } = useAppStore();
 
   // Initialize renderer
@@ -36,28 +42,60 @@ const PreviewPanel: React.FC = () => {
     if (!gpxMetrics || !rendererRef.current) return;
 
     const parser = new GPXParser();
-    const adjustedTime = currentTime + timeOffset;
+    const adjustedTime = currentTime - gpxOffset; // Subtract offset to get actual GPX time
     const data = parser.getDataAtTime(gpxMetrics, adjustedTime);
     
     if (data) {
       const progress = adjustedTime / (gpxMetrics.totalTime * 1000);
       rendererRef.current.render(data, progress);
     }
-  }, [gpxMetrics, currentTime, timeOffset]);
+  }, [gpxMetrics, currentTime, gpxOffset]);
 
   // Handle video metadata
   const handleVideoLoaded = () => {
-    if (videoRef.current) {
+    if (videoRef.current && isFinite(videoRef.current.duration)) {
+      console.log('Video loaded, duration:', videoRef.current.duration);
       setVideoDuration(videoRef.current.duration);
+    }
+  };
+
+  // Handle audio metadata
+  const handleAudioLoaded = () => {
+    if (audioRef.current && isFinite(audioRef.current.duration)) {
+      console.log('Audio loaded, duration:', audioRef.current.duration);
+      setAudioDuration(audioRef.current.duration);
     }
   };
 
   // Sync video playback with current time
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.currentTime = currentTime / 1000;
+    if (videoRef.current && isFinite(currentTime)) {
+      const time = currentTime / 1000;
+      if (isFinite(time) && time >= 0) {
+        videoRef.current.currentTime = time;
+      }
     }
   }, [currentTime]);
+
+  // Sync audio playback with current time
+  useEffect(() => {
+    if (audioRef.current && isFinite(currentTime) && isFinite(audioOffset)) {
+      const audioTime = (currentTime - audioOffset) / 1000;
+      if (isFinite(audioTime) && audioTime >= 0 && audioTime <= audioRef.current.duration) {
+        audioRef.current.currentTime = audioTime;
+      }
+    }
+  }, [currentTime, audioOffset]);
+
+  // Convert file path to media:// protocol for Electron
+  const getMediaUrl = (filePath: string | null) => {
+    if (!filePath) return '';
+    // Check if running in Electron
+    if (window.electron) {
+      return `media://${encodeURIComponent(filePath)}`;
+    }
+    return filePath;
+  };
 
   return (
     <div
@@ -74,15 +112,31 @@ const PreviewPanel: React.FC = () => {
       {/* Video background (if loaded) */}
       {videoFile && (
         <video
+          key={getMediaUrl(videoFile)}
           ref={videoRef}
-          src={videoFile}
+          src={getMediaUrl(videoFile)}
           onLoadedMetadata={handleVideoLoaded}
           style={{
             position: 'absolute',
             maxWidth: '90%',
             maxHeight: '90%',
-            opacity: 0.5,
+            opacity: videoEdits.muted ? 0.3 : 0.5,
+            filter: getCSSFilters(videoEdits),
+            transform: getCSSTransform(videoEdits),
           }}
+          muted={videoEdits.muted}
+          volume={videoEdits.volume / 100}
+        />
+      )}
+
+      {/* Audio (hidden) */}
+      {audioFile && (
+        <audio
+          key={getMediaUrl(audioFile)}
+          ref={audioRef}
+          src={getMediaUrl(audioFile)}
+          onLoadedMetadata={handleAudioLoaded}
+          style={{ display: 'none' }}
         />
       )}
 

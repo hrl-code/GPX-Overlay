@@ -1,7 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useAppStore } from '@/store/app-store';
 import { OverlayRenderer } from '@/lib/overlay-renderer';
 import { GPXParser } from '@/lib/gpx-parser';
+import { 
+  CODEC_OPTIONS, 
+  QUALITY_OPTIONS, 
+  getFFmpegParams, 
+  estimateFileSize as calculateFileSize,
+  type ExportCodec,
+  type ExportQuality,
+} from '@/types/export.types';
+import {
+  generateVideoFilters,
+  generateSpeedFilter,
+  getTrimParameters,
+} from '@/types/video-edits.types';
+import DraggableModal from './DraggableModal';
 
 interface ExportPanelProps {
   onClose: () => void;
@@ -11,12 +25,17 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
   const {
     gpxMetrics,
     overlayStyle,
-    exportFormat,
-    setExportFormat,
+    exportCodec,
+    exportQuality,
+    videoFile,
+    videoEdits,
+    setExportCodec,
+    setExportQuality,
   } = useAppStore();
 
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const [exportStage, setExportStage] = useState<'frames' | 'encoding'>('frames');
   const [frameRate, setFrameRate] = useState(30);
   const [resolution, setResolution] = useState<'1080p' | '720p' | '4k'>('1080p');
 
@@ -26,14 +45,48 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
     '4k': { width: 3840, height: 2160 },
   };
 
+  // Get current codec info
+  const currentCodec = CODEC_OPTIONS.find((c) => c.id === exportCodec);
+  const availableQualities = currentCodec?.supportsQuality 
+    ? QUALITY_OPTIONS[exportCodec] 
+    : [];
+
+  // Calculate estimated file size
+  const estimatedSize = useMemo(() => {
+    if (!gpxMetrics) return 'Unknown';
+    const res = resolutions[resolution];
+    return calculateFileSize(
+      { codec: exportCodec, quality: exportQuality, frameRate },
+      gpxMetrics.totalTime,
+      res.width,
+      res.height
+    );
+  }, [gpxMetrics, exportCodec, exportQuality, frameRate, resolution]);
+
+  // Listen for export progress updates from main process
+  useEffect(() => {
+    const callback = (data: { stage: string; progress: number }) => {
+      if (data.stage === 'frames' || data.stage === 'encoding') {
+        setExportStage(data.stage);
+        setExportProgress(data.progress);
+      }
+    };
+    
+    window.electron.onExportProgress(callback);
+  }, []);
+
   const handleExport = async () => {
     if (!gpxMetrics) return;
 
     setIsExporting(true);
     setExportProgress(0);
+    setExportStage('frames');
 
     try {
-      // Get export path
+      // Get export path with correct extension
+      const codecInfo = CODEC_OPTIONS.find((c) => c.id === exportCodec);
+      if (!codecInfo) throw new Error('Invalid codec selected');
+
       const exportPath = await window.electron.saveExport();
       if (!exportPath) {
         setIsExporting(false);
@@ -57,6 +110,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
       // Render all frames
       const parser = new GPXParser();
       
+      setExportStage('frames');
       for (let i = 0; i < totalFrames; i++) {
         const time = (i / frameRate) * 1000; // milliseconds
         const data = parser.getDataAtTime(gpxMetrics, time);
@@ -69,25 +123,68 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
           const dataUrl = canvas.toDataURL('image/png');
           frames.push(dataUrl);
           
-          setExportProgress((i + 1) / totalFrames * 0.8); // 80% for rendering
+          setExportProgress((i + 1) / totalFrames);
         }
       }
 
-      // Export based on format
+      // Export based on codec
       let result;
       
-      if (exportFormat === 'prores') {
-        // Export as ProRes 4444
-        result = await (window.electron as any).exportProRes({
-          frames,
-          outputPath,
-          frameRate,
-        });
-      } else {
+      if (exportCodec === 'png-sequence') {
         // Export as PNG sequence
         result = await (window.electron as any).exportPNGSequence({
           frames,
           outputDir: exportPath,
+        });
+      } else {
+        // Export as video with FFmpeg
+        setExportStage('encoding');
+        setExportProgress(0);
+
+        const ffmpegParams = getFFmpegParams({
+          codec: exportCodec,
+          quality: exportQuality,
+          frameRate,
+        });
+
+        // Generate video filters from edits
+        let videoFilters = '';
+        let audioFilters = '';
+        let trimParams: string[] = [];
+
+        if (videoFile) {
+          // Apply video edits
+          const baseFilters = generateVideoFilters(videoEdits);
+          const speedFilter = generateSpeedFilter(videoEdits.playbackSpeed);
+
+          // Combine base filters with speed filter
+          const filterParts: string[] = [];
+          if (baseFilters) filterParts.push(baseFilters);
+          if (speedFilter.video) filterParts.push(speedFilter.video);
+          videoFilters = filterParts.join(',');
+
+          // Audio speed filter
+          audioFilters = speedFilter.audio;
+
+          // Trim parameters
+          trimParams = getTrimParameters(videoEdits.trimStart, videoEdits.trimEnd);
+        }
+
+        result = await (window.electron as any).exportVideo({
+          frames,
+          outputPath: exportPath,
+          frameRate,
+          codec: exportCodec,
+          quality: exportQuality,
+          width: res.width,
+          height: res.height,
+          ffmpegParams,
+          videoInputPath: videoFile || undefined,
+          videoFilters: videoFilters || undefined,
+          audioFilters: audioFilters || undefined,
+          trimParams: trimParams.length > 0 ? trimParams : undefined,
+          volumeLevel: videoEdits.volume,
+          muted: videoEdits.muted,
         });
       }
 
@@ -108,76 +205,101 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: 'rgba(0, 0, 0, 0.8)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-      }}
-      onClick={onClose}
+    <DraggableModal
+      title="Exportar Video"
+      onClose={onClose}
+      width="500px"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '500px',
-          background: '#222',
-          borderRadius: '8px',
-          padding: '24px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '20px',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 600 }}>Export Overlay</h2>
-          <button
-            onClick={onClose}
-            style={{
-              width: '32px',
-              height: '32px',
-              background: 'transparent',
-              color: '#aaa',
-              fontSize: '24px',
-            }}
-          >
-            ×
-          </button>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Format selection */}
+      <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Codec selection */}
           <div>
             <label style={{ fontSize: '14px', color: '#aaa', display: 'block', marginBottom: '8px' }}>
-              Export Format
+              Formato de Exportación
             </label>
             <select
-              value={exportFormat}
-              onChange={(e) => setExportFormat(e.target.value as any)}
+              value={exportCodec}
+              onChange={(e) => setExportCodec(e.target.value as ExportCodec)}
               disabled={isExporting}
-              style={{ width: '100%' }}
+              style={{ 
+                width: '100%', 
+                padding: '10px',
+                background: '#2a2a2a',
+                color: '#fff',
+                border: '1px solid #3a3a3a',
+                borderRadius: '6px',
+                fontSize: '14px',
+              }}
             >
-              <option value="prores">ProRes 4444 (with alpha)</option>
-              <option value="png-sequence">PNG Sequence</option>
+              {CODEC_OPTIONS.map((codec) => (
+                <option key={codec.id} value={codec.id}>
+                  {codec.name} - {codec.description}
+                </option>
+              ))}
             </select>
           </div>
+
+          {/* Quality selection */}
+          {currentCodec?.supportsQuality && availableQualities.length > 0 && (
+            <div>
+              <label style={{ fontSize: '14px', color: '#aaa', display: 'block', marginBottom: '8px' }}>
+                Calidad
+              </label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {availableQualities.map((quality) => (
+                  <label
+                    key={quality.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      padding: '12px',
+                      background: exportQuality === quality.id ? '#00ff8822' : '#2a2a2a',
+                      border: exportQuality === quality.id ? '2px solid #00ff88' : '1px solid #3a3a3a',
+                      borderRadius: '6px',
+                      cursor: isExporting ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.2s',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="quality"
+                      value={quality.id}
+                      checked={exportQuality === quality.id}
+                      onChange={(e) => setExportQuality(e.target.value as ExportQuality)}
+                      disabled={isExporting}
+                      style={{ marginRight: '12px', marginTop: '2px' }}
+                    />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, marginBottom: '4px' }}>
+                        {quality.name}
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#888' }}>
+                        {quality.description}
+                      </div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Resolution */}
           <div>
             <label style={{ fontSize: '14px', color: '#aaa', display: 'block', marginBottom: '8px' }}>
-              Resolution
+              Resolución
             </label>
             <select
               value={resolution}
               onChange={(e) => setResolution(e.target.value as any)}
               disabled={isExporting}
-              style={{ width: '100%' }}
+              style={{ 
+                width: '100%',
+                padding: '10px',
+                background: '#2a2a2a',
+                color: '#fff',
+                border: '1px solid #3a3a3a',
+                borderRadius: '6px',
+                fontSize: '14px',
+              }}
             >
               <option value="720p">HD 720p (1280×720)</option>
               <option value="1080p">Full HD 1080p (1920×1080)</option>
@@ -205,7 +327,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
           {isExporting && (
             <div>
               <div style={{ fontSize: '14px', color: '#aaa', marginBottom: '8px' }}>
-                Exporting: {Math.round(exportProgress * 100)}%
+                {exportStage === 'frames' ? 'Renderizando frames' : 'Codificando video'}: {Math.round(exportProgress * 100)}%
               </div>
               <div
                 style={{
@@ -231,16 +353,35 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
           {gpxMetrics && (
             <div
               style={{
-                padding: '12px',
+                padding: '16px',
                 background: '#2a2a2a',
                 borderRadius: '6px',
                 fontSize: '13px',
                 color: '#aaa',
+                border: '1px solid #3a3a3a',
               }}
             >
-              <div>Duration: {Math.round(gpxMetrics.totalTime)}s</div>
-              <div>Frames: {Math.ceil(gpxMetrics.totalTime * frameRate)}</div>
-              <div>File size: ~{estimateFileSize(gpxMetrics.totalTime, frameRate, resolution)}</div>
+              <div style={{ marginBottom: '8px', fontSize: '14px', fontWeight: 600, color: '#fff' }}>
+                Información de Exportación
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div>
+                  <div style={{ color: '#666', fontSize: '11px' }}>DURACIÓN</div>
+                  <div style={{ color: '#fff' }}>{Math.round(gpxMetrics.totalTime)}s</div>
+                </div>
+                <div>
+                  <div style={{ color: '#666', fontSize: '11px' }}>FRAMES</div>
+                  <div style={{ color: '#fff' }}>{Math.ceil(gpxMetrics.totalTime * frameRate)}</div>
+                </div>
+                <div>
+                  <div style={{ color: '#666', fontSize: '11px' }}>TAMAÑO ESTIMADO</div>
+                  <div style={{ color: '#00ff88', fontWeight: 600 }}>{estimatedSize}</div>
+                </div>
+                <div>
+                  <div style={{ color: '#666', fontSize: '11px' }}>CODEC</div>
+                  <div style={{ color: '#fff' }}>{currentCodec?.name.split(' ')[0]}</div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -250,34 +391,22 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
             disabled={isExporting || !gpxMetrics}
             style={{
               width: '100%',
-              padding: '14px',
-              background: '#00ff88',
-              color: '#000',
+              padding: '16px',
+              background: isExporting || !gpxMetrics ? '#3a3a3a' : '#00ff88',
+              color: isExporting || !gpxMetrics ? '#666' : '#000',
               fontSize: '16px',
               fontWeight: 600,
-              borderRadius: '6px',
+              borderRadius: '8px',
               cursor: isExporting || !gpxMetrics ? 'not-allowed' : 'pointer',
-              opacity: isExporting || !gpxMetrics ? 0.5 : 1,
+              border: 'none',
+              transition: 'all 0.2s',
             }}
           >
-            {isExporting ? 'Exporting...' : 'Start Export'}
+            {isExporting ? 'Exportando...' : 'Iniciar Exportación'}
           </button>
         </div>
-      </div>
-    </div>
+    </DraggableModal>
   );
 };
-
-function estimateFileSize(duration: number, frameRate: number, resolution: string): string {
-  const frames = duration * frameRate;
-  const pixelsPerFrame = resolution === '4k' ? 8294400 : resolution === '1080p' ? 2073600 : 921600;
-  const bytesPerFrame = pixelsPerFrame * 4; // RGBA
-  const totalMB = (frames * bytesPerFrame) / (1024 * 1024);
-  
-  if (totalMB > 1024) {
-    return `${(totalMB / 1024).toFixed(1)} GB`;
-  }
-  return `${totalMB.toFixed(0)} MB`;
-}
 
 export default ExportPanel;

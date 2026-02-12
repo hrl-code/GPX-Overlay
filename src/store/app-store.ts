@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import type { GPXMetrics } from '@/types/gpx.types';
 import type { OverlayStyle } from '@/types/overlay.types';
+import type { ExportCodec, ExportQuality } from '@/types/export.types';
+import type { TimelineTrack } from '@/types/timeline.types';
+import type { VideoEdits } from '@/types/video-edits.types';
 import { DEFAULT_STYLE } from '@/config/overlay-presets';
+import { DEFAULT_VIDEO_EDITS } from '@/types/video-edits.types';
 
 /**
  * Application state management using Zustand
@@ -16,9 +20,20 @@ interface AppState {
   videoFile: string | null;
   videoDuration: number | null; // in seconds
   videoFrameRate: number;
+  videoEdits: VideoEdits;
+  
+  // Audio data
+  audioFile: string | null;
+  audioDuration: number | null; // in seconds
+  
+  // Timeline
+  timelineTracks: TimelineTrack[];
+  timelineZoom: number; // pixels per second
   
   // Synchronization
   timeOffset: number; // offset in milliseconds
+  gpxOffset: number; // GPX offset in milliseconds
+  audioOffset: number; // Audio offset in milliseconds
   
   // Overlay configuration
   overlayStyle: OverlayStyle;
@@ -28,7 +43,9 @@ interface AppState {
   isPlaying: boolean;
   
   // Export settings
-  exportFormat: 'prores' | 'png-sequence';
+  exportCodec: ExportCodec;
+  exportQuality: ExportQuality;
+  exportFormat: 'prores' | 'png-sequence'; // Legacy compatibility
   exportPath: string | null;
   isExporting: boolean;
   exportProgress: number;
@@ -38,11 +55,24 @@ interface AppState {
   setGPXMetrics: (metrics: GPXMetrics | null) => void;
   setVideoFile: (path: string | null) => void;
   setVideoDuration: (duration: number | null) => void;
+  setVideoEdits: (edits: VideoEdits) => void;
+  updateVideoEdits: (updates: Partial<VideoEdits>) => void;
+  resetVideoEdits: () => void;
+  setAudioFile: (path: string | null) => void;
+  setAudioDuration: (duration: number | null) => void;
+  setTimelineZoom: (zoom: number) => void;
+  addTimelineTrack: (track: TimelineTrack) => void;
+  updateTimelineTrack: (trackId: string, updates: Partial<TimelineTrack>) => void;
+  removeTimelineTrack: (trackId: string) => void;
   setTimeOffset: (offset: number) => void;
+  setGPXOffset: (offset: number) => void;
+  setAudioOffset: (offset: number) => void;
   setOverlayStyle: (style: OverlayStyle) => void;
   updateOverlayStyle: (updates: Partial<OverlayStyle>) => void;
   setCurrentTime: (time: number) => void;
   setIsPlaying: (playing: boolean) => void;
+  setExportCodec: (codec: ExportCodec) => void;
+  setExportQuality: (quality: ExportQuality) => void;
   setExportFormat: (format: 'prores' | 'png-sequence') => void;
   setExportPath: (path: string | null) => void;
   setIsExporting: (exporting: boolean) => void;
@@ -57,11 +87,20 @@ export const useAppStore = create<AppState>((set) => ({
   videoFile: null,
   videoDuration: null,
   videoFrameRate: 30,
+  videoEdits: DEFAULT_VIDEO_EDITS,
+  audioFile: null,
+  audioDuration: null,
+  timelineTracks: [],
+  timelineZoom: 100, // 100 pixels per second
   timeOffset: 0,
+  gpxOffset: 0,
+  audioOffset: 0,
   overlayStyle: DEFAULT_STYLE,
   currentTime: 0,
   isPlaying: false,
-  exportFormat: 'prores',
+  exportCodec: 'h264',
+  exportQuality: 'balanced',
+  exportFormat: 'prores', // Legacy
   exportPath: null,
   isExporting: false,
   exportProgress: 0,
@@ -71,7 +110,32 @@ export const useAppStore = create<AppState>((set) => ({
   setGPXMetrics: (metrics) => set({ gpxMetrics: metrics }),
   setVideoFile: (path) => set({ videoFile: path }),
   setVideoDuration: (duration) => set({ videoDuration: duration }),
+  setVideoEdits: (edits) => set({ videoEdits: edits }),
+  updateVideoEdits: (updates) =>
+    set((state) => ({
+      videoEdits: { ...state.videoEdits, ...updates },
+    })),
+  resetVideoEdits: () => set({ videoEdits: DEFAULT_VIDEO_EDITS }),
+  setAudioFile: (path) => set({ audioFile: path }),
+  setAudioDuration: (duration) => set({ audioDuration: duration }),
+  setTimelineZoom: (zoom) => set({ timelineZoom: zoom }),
+  addTimelineTrack: (track) =>
+    set((state) => ({
+      timelineTracks: [...state.timelineTracks, track],
+    })),
+  updateTimelineTrack: (trackId, updates) =>
+    set((state) => ({
+      timelineTracks: state.timelineTracks.map((track) =>
+        track.id === trackId ? { ...track, ...updates } : track
+      ),
+    })),
+  removeTimelineTrack: (trackId) =>
+    set((state) => ({
+      timelineTracks: state.timelineTracks.filter((track) => track.id !== trackId),
+    })),
   setTimeOffset: (offset) => set({ timeOffset: offset }),
+  setGPXOffset: (offset) => set({ gpxOffset: offset }),
+  setAudioOffset: (offset) => set({ audioOffset: offset }),
   setOverlayStyle: (style) => set({ overlayStyle: style }),
   updateOverlayStyle: (updates) =>
     set((state) => ({
@@ -79,6 +143,8 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   setCurrentTime: (time) => set({ currentTime: time }),
   setIsPlaying: (playing) => set({ isPlaying: playing }),
+  setExportCodec: (codec) => set({ exportCodec: codec }),
+  setExportQuality: (quality) => set({ exportQuality: quality }),
   setExportFormat: (format) => set({ exportFormat: format }),
   setExportPath: (path) => set({ exportPath: path }),
   setIsExporting: (exporting) => set({ isExporting: exporting }),
@@ -89,7 +155,12 @@ export const useAppStore = create<AppState>((set) => ({
       gpxMetrics: null,
       videoFile: null,
       videoDuration: null,
+      audioFile: null,
+      audioDuration: null,
+      timelineTracks: [],
       timeOffset: 0,
+      gpxOffset: 0,
+      audioOffset: 0,
       currentTime: 0,
       isPlaying: false,
       exportPath: null,

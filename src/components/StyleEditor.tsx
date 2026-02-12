@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '@/store/app-store';
 import { ANALOG_STYLE, DIGITAL_STYLE, BAR_STYLE, SIMPLE_STYLE, COMPLETE_STYLE } from '@/config/overlay-presets';
+import DraggableModal from './DraggableModal';
 
 interface StyleEditorProps {
   onClose: () => void;
@@ -51,212 +52,164 @@ const StyleEditor: React.FC<StyleEditorProps> = ({ onClose }) => {
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: 'rgba(0, 0, 0, 0.8)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-      }}
-      onClick={onClose}
+    <DraggableModal
+      title="Editor de Estilo"
+      onClose={onClose}
+      width="600px"
+      maxHeight="80vh"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '600px',
-          maxHeight: '80vh',
-          background: '#222',
-          borderRadius: '8px',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: '20px',
-            borderBottom: '1px solid #333',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <h2 style={{ fontSize: '18px', fontWeight: 600 }}>Style Editor</h2>
-          <button
-            onClick={onClose}
-            style={{
-              width: '32px',
-              height: '32px',
-              background: 'transparent',
-              color: '#aaa',
-              fontSize: '24px',
-              borderRadius: '4px',
-            }}
-          >
-            ×
-          </button>
+      {/* Presets */}
+      <div style={{ padding: '20px', borderBottom: '1px solid #333' }}>
+        <div style={{ fontSize: '13px', fontWeight: 600, color: '#aaa', marginBottom: '12px' }}>
+          PRESETS
         </div>
-
-        {/* Presets */}
-        <div style={{ padding: '20px', borderBottom: '1px solid #333' }}>
-          <div style={{ fontSize: '13px', fontWeight: 600, color: '#aaa', marginBottom: '12px' }}>
-            PRESETS
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <PresetButton onClick={() => handlePresetSelect('analog')}>⚙ Analog</PresetButton>
-            <PresetButton onClick={() => handlePresetSelect('digital')}>🔢 Digital</PresetButton>
-            <PresetButton onClick={() => handlePresetSelect('bar')}>📊 Bar</PresetButton>
-            <PresetButton onClick={() => handlePresetSelect('simple')}>✨ Simple</PresetButton>
-            <PresetButton onClick={() => handlePresetSelect('complete')}>🏁 Complete</PresetButton>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div style={{ display: 'flex', borderBottom: '1px solid #333' }}>
-          <Tab
-            active={activeTab === 'components'}
-            onClick={() => setActiveTab('components')}
-          >
-            Components
-          </Tab>
-          <Tab
-            active={activeTab === 'speedometer'}
-            onClick={() => setActiveTab('speedometer')}
-          >
-            Speedometer
-          </Tab>
-          <Tab
-            active={activeTab === 'text'}
-            onClick={() => setActiveTab('text')}
-          >
-            Text Styling
-          </Tab>
-        </div>
-
-        {/* Content */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
-          {activeTab === 'components' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <CheckboxField
-                label="Speedometer"
-                checked={overlayStyle.components.speedometer}
-                onChange={(checked) => updateComponent('speedometer', checked)}
-              />
-              <CheckboxField
-                label="Speed Text"
-                checked={overlayStyle.components.speedText}
-                onChange={(checked) => updateComponent('speedText', checked)}
-              />
-              <CheckboxField
-                label="Altitude"
-                checked={overlayStyle.components.altitude}
-                onChange={(checked) => updateComponent('altitude', checked)}
-              />
-              <CheckboxField
-                label="Distance"
-                checked={overlayStyle.components.distance}
-                onChange={(checked) => updateComponent('distance', checked)}
-              />
-              <CheckboxField
-                label="Time"
-                checked={overlayStyle.components.time}
-                onChange={(checked) => updateComponent('time', checked)}
-              />
-              <CheckboxField
-                label="Grade/Slope"
-                checked={overlayStyle.components.grade}
-                onChange={(checked) => updateComponent('grade', checked)}
-              />
-              <CheckboxField
-                label="Progress Bar"
-                checked={overlayStyle.components.progressBar}
-                onChange={(checked) => updateComponent('progressBar', checked)}
-              />
-              <CheckboxField
-                label="Elevation Graph"
-                checked={overlayStyle.components.elevationGraph}
-                onChange={(checked) => updateComponent('elevationGraph', checked)}
-              />
-            </div>
-          )}
-
-          {activeTab === 'speedometer' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <NumberField
-                label="Radius"
-                value={overlayStyle.speedometer.radius}
-                onChange={(value) => updateSpeedometerConfig('radius', value)}
-                min={50}
-                max={200}
-              />
-              <NumberField
-                label="Arc Width"
-                value={overlayStyle.speedometer.arcWidth}
-                onChange={(value) => updateSpeedometerConfig('arcWidth', value)}
-                min={5}
-                max={50}
-              />
-              <NumberField
-                label="Max Speed"
-                value={overlayStyle.speedometer.maxSpeed}
-                onChange={(value) => updateSpeedometerConfig('maxSpeed', value)}
-                min={50}
-                max={300}
-              />
-              <ColorField
-                label="Color"
-                value={overlayStyle.speedometer.color}
-                onChange={(value) => updateSpeedometerConfig('color', value)}
-              />
-              <CheckboxField
-                label="Show Ticks"
-                checked={overlayStyle.speedometer.showTicks}
-                onChange={(checked) => updateSpeedometerConfig('showTicks', checked)}
-              />
-              <CheckboxField
-                label="Show Labels"
-                checked={overlayStyle.speedometer.showLabels}
-                onChange={(checked) => updateSpeedometerConfig('showLabels', checked)}
-              />
-            </div>
-          )}
-
-          {activeTab === 'text' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <NumberField
-                label="Speed Font Size"
-                value={overlayStyle.speedText.fontSize}
-                onChange={(value) =>
-                  setOverlayStyle({
-                    ...overlayStyle,
-                    speedText: { ...overlayStyle.speedText, fontSize: value },
-                  })
-                }
-                min={20}
-                max={120}
-              />
-              <ColorField
-                label="Speed Color"
-                value={overlayStyle.speedText.color}
-                onChange={(value) =>
-                  setOverlayStyle({
-                    ...overlayStyle,
-                    speedText: { ...overlayStyle.speedText, color: value },
-                  })
-                }
-              />
-            </div>
-          )}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <PresetButton onClick={() => handlePresetSelect('analog')}>⚙ Analog</PresetButton>
+          <PresetButton onClick={() => handlePresetSelect('digital')}>🔢 Digital</PresetButton>
+          <PresetButton onClick={() => handlePresetSelect('bar')}>📊 Bar</PresetButton>
+          <PresetButton onClick={() => handlePresetSelect('simple')}>✨ Simple</PresetButton>
+          <PresetButton onClick={() => handlePresetSelect('complete')}>🏁 Complete</PresetButton>
         </div>
       </div>
-    </div>
+
+      {/* Tabs */}
+      <div style={{ display: 'flex', borderBottom: '1px solid #333' }}>
+        <Tab
+          active={activeTab === 'components'}
+          onClick={() => setActiveTab('components')}
+        >
+          Components
+        </Tab>
+        <Tab
+          active={activeTab === 'speedometer'}
+          onClick={() => setActiveTab('speedometer')}
+        >
+          Speedometer
+        </Tab>
+        <Tab
+          active={activeTab === 'text'}
+          onClick={() => setActiveTab('text')}
+        >
+          Text Styling
+        </Tab>
+      </div>
+
+      {/* Content */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
+        {activeTab === 'components' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <CheckboxField
+              label="Speedometer"
+              checked={overlayStyle.components.speedometer}
+              onChange={(checked) => updateComponent('speedometer', checked)}
+            />
+            <CheckboxField
+              label="Speed Text"
+              checked={overlayStyle.components.speedText}
+              onChange={(checked) => updateComponent('speedText', checked)}
+            />
+            <CheckboxField
+              label="Altitude"
+              checked={overlayStyle.components.altitude}
+              onChange={(checked) => updateComponent('altitude', checked)}
+            />
+            <CheckboxField
+              label="Distance"
+              checked={overlayStyle.components.distance}
+              onChange={(checked) => updateComponent('distance', checked)}
+            />
+            <CheckboxField
+              label="Time"
+              checked={overlayStyle.components.time}
+              onChange={(checked) => updateComponent('time', checked)}
+            />
+            <CheckboxField
+              label="Grade/Slope"
+              checked={overlayStyle.components.grade}
+              onChange={(checked) => updateComponent('grade', checked)}
+            />
+            <CheckboxField
+              label="Progress Bar"
+              checked={overlayStyle.components.progressBar}
+              onChange={(checked) => updateComponent('progressBar', checked)}
+            />
+            <CheckboxField
+              label="Elevation Graph"
+              checked={overlayStyle.components.elevationGraph}
+              onChange={(checked) => updateComponent('elevationGraph', checked)}
+            />
+          </div>
+        )}
+
+        {activeTab === 'speedometer' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <NumberField
+              label="Radius"
+              value={overlayStyle.speedometer.radius}
+              onChange={(value) => updateSpeedometerConfig('radius', value)}
+              min={50}
+              max={200}
+            />
+            <NumberField
+              label="Arc Width"
+              value={overlayStyle.speedometer.arcWidth}
+              onChange={(value) => updateSpeedometerConfig('arcWidth', value)}
+              min={5}
+              max={50}
+            />
+            <NumberField
+              label="Max Speed"
+              value={overlayStyle.speedometer.maxSpeed}
+              onChange={(value) => updateSpeedometerConfig('maxSpeed', value)}
+              min={50}
+              max={300}
+            />
+            <ColorField
+              label="Color"
+              value={overlayStyle.speedometer.color}
+              onChange={(value) => updateSpeedometerConfig('color', value)}
+            />
+            <CheckboxField
+              label="Show Ticks"
+              checked={overlayStyle.speedometer.showTicks}
+              onChange={(checked) => updateSpeedometerConfig('showTicks', checked)}
+            />
+            <CheckboxField
+              label="Show Labels"
+              checked={overlayStyle.speedometer.showLabels}
+              onChange={(checked) => updateSpeedometerConfig('showLabels', checked)}
+            />
+          </div>
+        )}
+
+        {activeTab === 'text' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <NumberField
+              label="Speed Font Size"
+              value={overlayStyle.speedText.fontSize}
+              onChange={(value) =>
+                setOverlayStyle({
+                  ...overlayStyle,
+                  speedText: { ...overlayStyle.speedText, fontSize: value },
+                })
+              }
+              min={20}
+              max={120}
+            />
+            <ColorField
+              label="Speed Color"
+              value={overlayStyle.speedText.color}
+              onChange={(value) =>
+                setOverlayStyle({
+                  ...overlayStyle,
+                  speedText: { ...overlayStyle.speedText, color: value },
+                })
+              }
+            />
+          </div>
+        )}
+      </div>
+    </DraggableModal>
   );
 };
 

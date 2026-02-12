@@ -6,13 +6,15 @@ contextBridge.exposeInMainWorld('electron', {
   // File operations
   openGPXFile: () => ipcRenderer.invoke('dialog:openGPX'),
   openVideoFile: () => ipcRenderer.invoke('dialog:openVideo'),
+  openAudioFile: () => ipcRenderer.invoke('dialog:openAudio'),
   saveExport: () => ipcRenderer.invoke('dialog:saveExport'),
 
   // Export operations
-  exportProRes: (args: any) => ipcRenderer.invoke('export:prores', args),
+  exportVideo: (args: any) => ipcRenderer.invoke('export:video', args),
+  exportProRes: (args: any) => ipcRenderer.invoke('export:prores', args), // Legacy
   exportPNGSequence: (args: any) => ipcRenderer.invoke('export:png-sequence', args),
-  onExportProgress: (callback: (progress: number) => void) => {
-    ipcRenderer.on('export:progress', (_event, progress) => callback(progress));
+  onExportProgress: (callback: (data: { stage: string; progress: number }) => void) => {
+    ipcRenderer.on('export:progress', (_event, data) => callback(data));
   },
 
   // Window controls

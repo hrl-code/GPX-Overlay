@@ -1,9 +1,23 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, protocol } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { setupExportHandlers } from './export-handlers';
 
 let mainWindow: BrowserWindow | null = null;
+
+// Register custom protocol to serve local media files
+function setupMediaProtocol() {
+  protocol.registerFileProtocol('media', (request, callback) => {
+    const url = request.url.replace('media://', '');
+    const decodedPath = decodeURIComponent(url);
+    try {
+      return callback(decodedPath);
+    } catch (error) {
+      console.error('Failed to load media file:', error);
+      return callback({ error: -2 }); // net::FAILED
+    }
+  });
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -22,10 +36,20 @@ function createWindow() {
   });
 
   // Load the app
-  if (process.env.NODE_ENV === 'development') {
+  console.log('NODE_ENV:', process.env.NODE_ENV);
+  console.log('Current directory:', __dirname);
+  
+  // Check if running in development mode (Vite dev server running)
+  const isDevelopment = process.env.NODE_ENV === 'development' || 
+                        process.env.VITE_DEV_SERVER_URL ||
+                        !app.isPackaged;
+  
+  if (isDevelopment) {
+    console.log('Loading from Vite dev server...');
     mainWindow.loadURL('http://localhost:5173');
     mainWindow.webContents.openDevTools();
   } else {
+    console.log('Loading from built files...');
     mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
   }
 
@@ -35,6 +59,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  setupMediaProtocol();
   createWindow();
   setupExportHandlers();
 });
@@ -78,6 +103,23 @@ ipcMain.handle('dialog:openVideo', async () => {
     properties: ['openFile'],
     filters: [
       { name: 'Video Files', extensions: ['mp4', 'mov', 'avi', 'mkv', 'webm'] },
+      { name: 'All Files', extensions: ['*'] },
+    ],
+  });
+
+  if (result.canceled) {
+    return null;
+  }
+
+  return result.filePaths[0];
+});
+
+// File dialog for audio import
+ipcMain.handle('dialog:openAudio', async () => {
+  const result = await dialog.showOpenDialog({
+    properties: ['openFile'],
+    filters: [
+      { name: 'Audio Files', extensions: ['mp3', 'wav', 'aac', 'm4a', 'ogg', 'flac'] },
       { name: 'All Files', extensions: ['*'] },
     ],
   });
