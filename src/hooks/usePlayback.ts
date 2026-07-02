@@ -6,12 +6,12 @@ import { useAppStore } from '@/store/app-store';
  * Updates currentTime when isPlaying is true
  */
 export function usePlayback() {
-  const { isPlaying, currentTime, setCurrentTime, setIsPlaying, gpxMetrics, videoDuration } = useAppStore();
+  const { isPlaying, setCurrentTime, setIsPlaying, gpxMetrics, videoDuration } = useAppStore();
 
   // Calculate total duration
   const totalDuration = Math.max(
     gpxMetrics ? gpxMetrics.totalTime * 1000 : 0,
-    videoDuration ? videoDuration * 1000 : 0,
+    videoDuration || 0,
     60000
   );
 

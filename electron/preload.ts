@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
+type SaveExportOptions = {
+  codec: 'prores' | 'h264' | 'h265' | 'png-sequence';
+  defaultName?: string;
+};
+
 // Expose protected methods that allow the renderer process to use
 // ipcRenderer without exposing the entire object
 contextBridge.exposeInMainWorld('electron', {
@@ -7,14 +12,17 @@ contextBridge.exposeInMainWorld('electron', {
   openGPXFile: () => ipcRenderer.invoke('dialog:openGPX'),
   openVideoFile: () => ipcRenderer.invoke('dialog:openVideo'),
   openAudioFile: () => ipcRenderer.invoke('dialog:openAudio'),
-  saveExport: () => ipcRenderer.invoke('dialog:saveExport'),
+  saveExport: (options: SaveExportOptions) => ipcRenderer.invoke('dialog:saveExport', options),
 
   // Export operations
   exportVideo: (args: any) => ipcRenderer.invoke('export:video', args),
-  exportProRes: (args: any) => ipcRenderer.invoke('export:prores', args), // Legacy
   exportPNGSequence: (args: any) => ipcRenderer.invoke('export:png-sequence', args),
   onExportProgress: (callback: (data: { stage: string; progress: number }) => void) => {
-    ipcRenderer.on('export:progress', (_event, data) => callback(data));
+    const listener = (_event: Electron.IpcRendererEvent, data: { stage: string; progress: number }) => {
+      callback(data);
+    };
+    ipcRenderer.on('export:progress', listener);
+    return () => ipcRenderer.removeListener('export:progress', listener);
   },
 
   // Window controls

@@ -132,13 +132,41 @@ ipcMain.handle('dialog:openAudio', async () => {
 });
 
 // File dialog for export
-ipcMain.handle('dialog:saveExport', async () => {
+ipcMain.handle('dialog:saveExport', async (_event, options?: {
+  codec?: 'prores' | 'h264' | 'h265' | 'png-sequence';
+  defaultName?: string;
+}) => {
+  const codec = options?.codec || 'prores';
+  const defaultName = options?.defaultName || 'overlay';
+
+  if (codec === 'png-sequence') {
+    const result = await dialog.showOpenDialog({
+      properties: ['openDirectory', 'createDirectory'],
+      title: 'Select folder for PNG sequence export',
+    });
+
+    if (result.canceled) {
+      return null;
+    }
+
+    return result.filePaths[0];
+  }
+
+  const extensionByCodec = {
+    prores: 'mov',
+    h264: 'mp4',
+    h265: 'mp4',
+  } as const;
+
+  const filtersByCodec = {
+    prores: [{ name: 'Apple ProRes 4444', extensions: ['mov'] }],
+    h264: [{ name: 'H.264 Video', extensions: ['mp4'] }],
+    h265: [{ name: 'H.265/HEVC Video', extensions: ['mp4'] }],
+  };
+
   const result = await dialog.showSaveDialog({
-    defaultPath: 'overlay.mov',
-    filters: [
-      { name: 'ProRes 4444', extensions: ['mov'] },
-      { name: 'PNG Sequence', extensions: ['png'] },
-    ],
+    defaultPath: `${defaultName}.${extensionByCodec[codec]}`,
+    filters: filtersByCodec[codec],
   });
 
   if (result.canceled) {

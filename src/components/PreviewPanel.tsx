@@ -55,7 +55,7 @@ const PreviewPanel: React.FC = () => {
   const handleVideoLoaded = () => {
     if (videoRef.current && isFinite(videoRef.current.duration)) {
       console.log('Video loaded, duration:', videoRef.current.duration);
-      setVideoDuration(videoRef.current.duration);
+      setVideoDuration(videoRef.current.duration * 1000);
     }
   };
 
@@ -63,7 +63,7 @@ const PreviewPanel: React.FC = () => {
   const handleAudioLoaded = () => {
     if (audioRef.current && isFinite(audioRef.current.duration)) {
       console.log('Audio loaded, duration:', audioRef.current.duration);
-      setAudioDuration(audioRef.current.duration);
+      setAudioDuration(audioRef.current.duration * 1000);
     }
   };
 

@@ -53,7 +53,7 @@ export const CODEC_OPTIONS: CodecOption[] = [
     name: 'H.264 (MP4)',
     description: 'Muy comprimido con transparencia, compatible universalmente',
     extension: 'mp4',
-    hasAlpha: true,
+    hasAlpha: false,
     supportsQuality: true,
     estimatedSizeMultiplier: 0.05, // ~95% smaller than ProRes
   },
@@ -62,7 +62,7 @@ export const CODEC_OPTIONS: CodecOption[] = [
     name: 'H.265/HEVC (MP4)',
     description: 'Máxima compresión con transparencia, requiere hardware moderno',
     extension: 'mp4',
-    hasAlpha: true,
+    hasAlpha: false,
     supportsQuality: true,
     estimatedSizeMultiplier: 0.03, // ~97% smaller than ProRes
   },
@@ -211,7 +211,7 @@ export function getFFmpegParams(config: ExportConfig): string[] {
         '-preset',
         'slow', // Better compression
         '-pix_fmt',
-        'yuva420p', // YUV with alpha
+        'yuv420p',
         '-movflags',
         '+faststart',
       ];
@@ -225,7 +225,7 @@ export function getFFmpegParams(config: ExportConfig): string[] {
         '-preset',
         'slow',
         '-pix_fmt',
-        'yuva420p10le', // 10-bit with alpha
+        'yuv420p10le',
         '-tag:v',
         'hvc1', // Better compatibility
         '-movflags',

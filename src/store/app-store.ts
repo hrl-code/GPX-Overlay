@@ -18,13 +18,13 @@ interface AppState {
   
   // Video data
   videoFile: string | null;
-  videoDuration: number | null; // in seconds
+  videoDuration: number | null; // in milliseconds
   videoFrameRate: number;
   videoEdits: VideoEdits;
   
   // Audio data
   audioFile: string | null;
-  audioDuration: number | null; // in seconds
+  audioDuration: number | null; // in milliseconds
   
   // Timeline
   timelineTracks: TimelineTrack[];

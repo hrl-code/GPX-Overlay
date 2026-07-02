@@ -72,7 +72,10 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
       }
     };
     
-    window.electron.onExportProgress(callback);
+    const unsubscribe = window.electron?.onExportProgress(callback);
+    return () => {
+      unsubscribe?.();
+    };
   }, []);
 
   const handleExport = async () => {
@@ -87,7 +90,10 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
       const codecInfo = CODEC_OPTIONS.find((c) => c.id === exportCodec);
       if (!codecInfo) throw new Error('Invalid codec selected');
 
-      const exportPath = await window.electron.saveExport();
+      const exportPath = await window.electron.saveExport({
+        codec: exportCodec,
+        defaultName: 'overlay',
+      });
       if (!exportPath) {
         setIsExporting(false);
         return;
@@ -132,7 +138,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
       
       if (exportCodec === 'png-sequence') {
         // Export as PNG sequence
-        result = await (window.electron as any).exportPNGSequence({
+        result = await window.electron.exportPNGSequence({
           frames,
           outputDir: exportPath,
         });
@@ -170,7 +176,7 @@ const ExportPanel: React.FC<ExportPanelProps> = ({ onClose }) => {
           trimParams = getTrimParameters(videoEdits.trimStart, videoEdits.trimEnd);
         }
 
-        result = await (window.electron as any).exportVideo({
+        result = await window.electron.exportVideo({
           frames,
           outputPath: exportPath,
           frameRate,

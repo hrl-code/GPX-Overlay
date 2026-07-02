@@ -113,7 +113,7 @@ const VideoEditorPanel: React.FC<VideoEditorPanelProps> = ({ onClose, initialTab
 
 // Trim Tab
 const TrimTab: React.FC<any> = ({ videoEdits, updateVideoEdits, videoDuration }) => {
-  const maxDuration = videoDuration ? videoDuration * 1000 : 60000;
+  const maxDuration = videoDuration || 60000;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

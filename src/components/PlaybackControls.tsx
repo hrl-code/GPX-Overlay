@@ -14,7 +14,7 @@ const PlaybackControls: React.FC = () => {
   // Calculate total duration from all sources
   const totalDuration = Math.max(
     gpxMetrics ? gpxMetrics.totalTime * 1000 : 0,
-    videoDuration ? videoDuration * 1000 : 0,
+    videoDuration || 0,
     60000 // Minimum 1 minute
   );
 

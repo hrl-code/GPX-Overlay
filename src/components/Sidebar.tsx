@@ -17,6 +17,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onOpenStyleEditor, onOpenVideoEditor,
     setGPXFile,
     setGPXMetrics,
     setVideoFile,
+    setVideoDuration,
     setAudioFile,
     setAudioDuration,
     addTimelineTrack,
@@ -135,6 +136,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onOpenStyleEditor, onOpenVideoEditor,
       video.src = `media://${encodeURIComponent(result)}`;
       video.onloadedmetadata = () => {
         const durationMs = video.duration * 1000;
+        setVideoDuration(durationMs);
         
         // Add to timeline if not already there
         const existingTrack = timelineTracks.find((t) => t.type === 'video');
@@ -174,7 +176,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onOpenStyleEditor, onOpenVideoEditor,
       audio.src = `media://${encodeURIComponent(result)}`;
       audio.onloadedmetadata = () => {
         const durationMs = audio.duration * 1000;
-        setAudioDuration(audio.duration);
+        setAudioDuration(durationMs);
         
         // Add to timeline if not already there
         const existingTrack = timelineTracks.find((t) => t.type === 'audio');
